@@ -1,0 +1,97 @@
+<div class="page-heading">
+  <div><p class="eyebrow">MANTENIMIENTO</p><h2>Administración de datos</h2><p class="muted">Gestiona inmuebles, propietarios y oficinas.</p></div>
+  <button class="primary-button" type="button" (click)="showForm = !showForm; resetForms()">{{ showForm ? 'Cerrar formulario' : '＋ Nuevo registro' }}</button>
+</div>
+
+@if (message) { <div class="notice success" role="status">{{ message }}</div> }
+@if (error) { <div class="notice error" role="alert">{{ error }}</div> }
+@if (service.loading()) { <p role="status">Cargando datos desde el servidor…</p> }
+
+<div class="tabs" role="tablist" aria-label="Tipo de registro">
+  <button type="button" role="tab" [attr.aria-selected]="tab === 'inmuebles'" [class.active]="tab === 'inmuebles'" (click)="selectTab('inmuebles')">Inmuebles <span>{{ service.properties().length }}</span></button>
+  <button type="button" role="tab" [attr.aria-selected]="tab === 'propietarios'" [class.active]="tab === 'propietarios'" (click)="selectTab('propietarios')">Propietarios <span>{{ service.owners().length }}</span></button>
+  <button type="button" role="tab" [attr.aria-selected]="tab === 'oficinas'" [class.active]="tab === 'oficinas'" (click)="selectTab('oficinas')">Oficinas <span>{{ service.offices().length }}</span></button>
+</div>
+
+@if (showForm) {
+  <section class="form-panel">
+    <div class="section-title"><div><p class="eyebrow">{{ editingId ? 'ACTUALIZACIÓN' : 'NUEVO REGISTRO' }}</p><h3>{{ editingId ? 'Editar' : 'Registrar' }} {{ tab === 'inmuebles' ? 'inmueble' : tab === 'propietarios' ? 'propietario' : 'oficina' }}</h3></div></div>
+    @if (tab === 'inmuebles') {
+      <form class="form-grid" (ngSubmit)="saveProperty()">
+        <label><span>Referencia única *</span><input name="reference" [(ngModel)]="propertyForm.reference" required maxlength="20" placeholder="INM-016"></label>
+        <label><span>Tipo de inmueble *</span><select name="type" [(ngModel)]="propertyForm.type" required>@for (item of propertyTypes; track item) { <option [value]="item">{{ typeLabel(item) }}</option> }</select></label>
+        <label><span>Superficie (m²) *</span><input name="area" type="number" min="1" [(ngModel)]="propertyForm.area" required></label>
+        <label><span>Modalidad *</span><select name="mode" [(ngModel)]="propertyForm.mode">@for (item of listingModes; track item) { <option [value]="item">{{ item | titlecase }}</option> }</select></label>
+        @if (propertyForm.mode !== 'alquiler') { <label><span>Precio de venta ($) *</span><input name="salePrice" type="number" min="1" [(ngModel)]="propertyForm.salePrice" required></label> }
+        @if (propertyForm.mode !== 'venta') { <label><span>Canon mensual ($) *</span><input name="rentPrice" type="number" min="1" [(ngModel)]="propertyForm.rentPrice" required></label> }
+        <label><span>Estado *</span><select name="status" [(ngModel)]="propertyForm.status">@for (item of propertyStatuses; track item) { <option [value]="item">{{ item | titlecase }}</option> }</select></label>
+        <label><span>Ciudad *</span><input name="city" [(ngModel)]="propertyForm.city" required></label>
+        <label><span>Cantón *</span><input name="canton" [(ngModel)]="propertyForm.canton" required></label>
+        <label><span>Zona *</span><input name="zone" [(ngModel)]="propertyForm.zone" required></label>
+        <label class="wide"><span>Dirección *</span><input name="address" [(ngModel)]="propertyForm.address" required></label>
+        <label><span>Propietario *</span><select name="ownerId" [(ngModel)]="propertyForm.ownerId" required><option value="" disabled>Selecciona propietario</option>@for (owner of service.owners(); track owner.id) { <option [value]="owner.id">{{ owner.name }}</option> }</select></label>
+        <label><span>Oficina responsable *</span><select name="responsibleOfficeId" [(ngModel)]="propertyForm.responsibleOfficeId" required><option value="" disabled>Selecciona oficina</option>@for (office of service.offices(); track office.id) { <option [value]="office.id">{{ office.name }}</option> }</select></label>
+        <label><span>Oficina que custodia llaves</span><select name="keyOfficeId" [(ngModel)]="propertyForm.keyOfficeId"><option value="">Sin asignar</option>@for (office of service.offices(); track office.id) { <option [value]="office.id">{{ office.name }}</option> }</select></label>
+        @if (propertyForm.type === 'villa') {
+          <label><span>Superficie de parcela (m²) *</span><input name="lotArea" type="number" min="1" [(ngModel)]="propertyForm.lotArea" required></label>
+          <label><span>Urbanización *</span><input name="development" [(ngModel)]="propertyForm.development" required></label>
+          <label><span>Habitaciones *</span><input name="bedrooms" type="number" min="0" [(ngModel)]="propertyForm.bedrooms" required></label>
+          <label><span>Baños *</span><input name="bathrooms" type="number" min="0" [(ngModel)]="propertyForm.bathrooms" required></label>
+          <label><span>Cocinas *</span><input name="kitchens" type="number" min="0" [(ngModel)]="propertyForm.kitchens" required></label>
+          <label><span>Equipamiento (separado por coma)</span><input name="equipment" [(ngModel)]="propertyForm.equipment"></label>
+        }
+        @if (propertyForm.type === 'local-comercial') {
+          <label><span>Número de accesos *</span><input name="accessCount" type="number" min="1" [(ngModel)]="propertyForm.accessCount" required></label>
+          <label class="check-field"><input name="conditioned" type="checkbox" [(ngModel)]="propertyForm.conditioned"><span>Local acondicionado</span></label>
+        }
+        @if (propertyForm.type !== 'villa') {
+          <label><span>Habitaciones</span><input name="bedrooms" type="number" min="0" [(ngModel)]="propertyForm.bedrooms"></label>
+          <label><span>Baños</span><input name="bathrooms" type="number" min="0" [(ngModel)]="propertyForm.bathrooms"></label>
+        }
+        <label class="wide"><span>Descripción *</span><textarea name="description" rows="3" [(ngModel)]="propertyForm.description" required></textarea></label>
+        <label><span>URL de fotografía principal</span><input name="mainImage" type="url" [(ngModel)]="propertyForm.mainImage" placeholder="Se usa imagen alternativa si queda vacío"></label>
+        <label><span>Galería (URLs separadas por coma)</span><input name="gallery" [(ngModel)]="propertyForm.gallery"></label>
+        <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Guardar cambios' : 'Crear inmueble' }}</button><button class="secondary-button" type="button" (click)="resetForms(); showForm = false">Cancelar</button></div>
+      </form>
+    } @else if (tab === 'propietarios') {
+      <form class="form-grid compact-grid" (ngSubmit)="saveOwner()">
+        <label><span>Cédula *</span><input name="identification" [(ngModel)]="ownerForm.identification" required maxlength="10" pattern="[0-9]{10}"></label>
+        <label><span>Nombre completo *</span><input name="name" [(ngModel)]="ownerForm.name" required></label>
+        <label><span>Teléfono *</span><input name="phone" type="tel" [(ngModel)]="ownerForm.phone" required></label>
+        <label><span>Correo electrónico *</span><input name="email" type="email" [(ngModel)]="ownerForm.email" required></label>
+        <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Guardar cambios' : 'Crear propietario' }}</button><button class="secondary-button" type="button" (click)="resetForms(); showForm = false">Cancelar</button></div>
+      </form>
+    } @else {
+      <form class="form-grid compact-grid" (ngSubmit)="saveOffice()">
+        <label><span>Nombre de oficina *</span><input name="name" [(ngModel)]="officeForm.name" required></label>
+        <label><span>Cantón *</span><input name="canton" [(ngModel)]="officeForm.canton" required></label>
+        <label><span>Dirección *</span><input name="address" [(ngModel)]="officeForm.address" required></label>
+        <label><span>Teléfono *</span><input name="phone" type="tel" [(ngModel)]="officeForm.phone" required></label>
+        <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Guardar cambios' : 'Crear oficina' }}</button><button class="secondary-button" type="button" (click)="resetForms(); showForm = false">Cancelar</button></div>
+      </form>
+    }
+  </section>
+}
+
+<section class="records-panel">
+  <div class="section-title"><div><p class="eyebrow">REGISTROS</p><h3>{{ tab === 'inmuebles' ? 'Inmuebles registrados' : tab === 'propietarios' ? 'Propietarios registrados' : 'Oficinas registradas' }}</h3></div>@if (!showForm) { <button class="secondary-button" type="button" (click)="showForm = true; resetForms()">＋ Nuevo</button> }</div>
+  @if (tab === 'inmuebles') {
+    <div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Inmueble</th><th>Ubicación</th><th>Modalidad / precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+      @for (property of service.properties(); track property.id) {
+        <tr><td class="reference">{{ property.reference }}</td><td>{{ typeLabel(property.type) }} · {{ property.area }} m²</td><td>{{ property.city }}, {{ property.canton }}</td><td>{{ property.mode | titlecase }} · ${{ property.salePrice || property.rentPrice | number:'1.0-0' }}</td><td><span class="record-status" [class]="property.status">{{ property.status | titlecase }}</span></td><td class="actions"><button type="button" (click)="editProperty(property)">Editar</button><button type="button" class="danger-action" (click)="deleteProperty(property)">Eliminar</button></td></tr>
+      } @empty { <tr><td colspan="6" class="empty-row">No hay inmuebles registrados.</td></tr> }
+    </tbody></table></div>
+  } @else if (tab === 'propietarios') {
+    <div class="table-wrap"><table><thead><tr><th>Propietario</th><th>Cédula</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr></thead><tbody>
+      @for (owner of service.owners(); track owner.id) {
+        <tr><td class="reference">{{ owner.name }}</td><td>{{ owner.identification }}</td><td>{{ owner.phone }}</td><td>{{ owner.email }}</td><td class="actions"><button type="button" (click)="editOwner(owner)">Editar</button><button type="button" class="danger-action" (click)="deleteOwner(owner)">Eliminar</button></td></tr>
+      } @empty { <tr><td colspan="5" class="empty-row">No hay propietarios registrados.</td></tr> }
+    </tbody></table></div>
+  } @else {
+    <div class="table-wrap"><table><thead><tr><th>Oficina</th><th>Cantón</th><th>Dirección</th><th>Teléfono</th><th>Acciones</th></tr></thead><tbody>
+      @for (office of service.offices(); track office.id) {
+        <tr><td class="reference">{{ office.name }}</td><td>{{ office.canton }}</td><td>{{ office.address }}</td><td>{{ office.phone }}</td><td class="actions"><button type="button" (click)="editOffice(office)">Editar</button><button type="button" class="danger-action" (click)="deleteOffice(office)">Eliminar</button></td></tr>
+      } @empty { <tr><td colspan="5" class="empty-row">No hay oficinas registradas.</td></tr> }
+    </tbody></table></div>
+  }
+</section>

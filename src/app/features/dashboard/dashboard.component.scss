@@ -1,0 +1,272 @@
+.page-heading {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  color: #74867e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 0 0 7px;
+}
+
+h2 {
+  color: #18332e;
+  font-family: 'Manrope', sans-serif;
+  font-size: 25px;
+  letter-spacing: -0.9px;
+  margin: 0;
+}
+
+.muted {
+  color: #75837d;
+  font-size: 13px;
+  margin: 7px 0 0;
+}
+
+.metric-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.metric-card,
+.panel {
+  background: #fff;
+  border: 1px solid #dde7e1;
+  border-radius: 15px;
+  box-shadow: 0 8px 28px rgb(28 66 49 / 5%);
+}
+
+.metric-card {
+  align-items: flex-start;
+  display: flex;
+  gap: 12px;
+  min-height: 120px;
+  padding: 18px 15px;
+}
+
+.metric-icon,
+.chart-symbol {
+  align-items: center;
+  border-radius: 10px;
+  display: inline-flex;
+  flex: 0 0 34px;
+  font-size: 17px;
+  height: 34px;
+  justify-content: center;
+}
+
+.green { background: #e5f3eb; color: #398262; }
+.mint { background: #e4f4ef; color: #277d68; }
+.gold { background: #fff3dc; color: #bd8219; }
+.blue { background: #e8effb; color: #527bb9; }
+.violet { background: #f0ebfb; color: #7a68b1; }
+
+.metric-card p {
+  color: #667770;
+  font-size: 11px;
+  margin: 0 0 9px;
+  white-space: nowrap;
+}
+
+.metric-card strong {
+  color: #1d3831;
+  display: block;
+  font-family: 'Manrope', sans-serif;
+  font-size: 27px;
+  line-height: 1;
+}
+
+.metric-card small {
+  color: #98a39e;
+  display: block;
+  font-size: 9px;
+  margin-top: 7px;
+  white-space: nowrap;
+}
+
+.charts-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.panel {
+  padding: 20px;
+}
+
+.chart-panel {
+  min-height: 236px;
+}
+
+.visit-chart {
+  grid-column: 1 / -1;
+}
+
+.panel-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 19px;
+}
+
+.panel-heading h3 {
+  color: #233b34;
+  font-size: 14px;
+  margin: 0;
+}
+
+.panel-heading p {
+  color: #95a19b;
+  font-size: 10px;
+  margin: 5px 0 0;
+}
+
+.chart-symbol {
+  background: #f0f5f2;
+  color: #638274;
+  font-size: 16px;
+  height: 32px;
+  width: 32px;
+}
+
+.bar-row {
+  align-items: center;
+  display: grid;
+  gap: 11px;
+  grid-template-columns: minmax(88px, 1fr) 2fr 20px;
+  margin: 13px 0;
+}
+
+.bar-row > span {
+  color: #667770;
+  font-size: 10px;
+}
+
+.bar-row > strong {
+  color: #44574f;
+  font-size: 10px;
+  text-align: right;
+}
+
+.bar-track {
+  background: #f0f3f1;
+  border-radius: 8px;
+  height: 7px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  transition: width 250ms ease;
+}
+
+.green-fill { background: #5da985; }
+.blue-fill { background: #7e9ed0; }
+.gold-fill { background: #d7ad5d; }
+
+.empty-state {
+  color: #8b9992;
+  font-size: 12px;
+  padding: 12px 0;
+  text-align: center;
+}
+
+.recent-panel {
+  padding-bottom: 8px;
+}
+
+.text-link {
+  color: #397c60;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.recent-list {
+  display: grid;
+}
+
+.recent-item {
+  align-items: center;
+  border-top: 1px solid #f0f2f1;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 34px 1fr auto minmax(80px, auto);
+  min-height: 58px;
+}
+
+.recent-avatar {
+  align-items: center;
+  background: #edf4ef;
+  border-radius: 8px;
+  color: #4a8062;
+  display: flex;
+  font-size: 13px;
+  height: 32px;
+  justify-content: center;
+}
+
+.recent-info strong,
+.recent-info span {
+  display: block;
+}
+
+.recent-info strong {
+  color: #33483f;
+  font-size: 11px;
+}
+
+.recent-info span {
+  color: #8a9891;
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.status-pill {
+  background: #eef5ef;
+  border-radius: 20px;
+  color: #4e8060;
+  font-size: 9px;
+  padding: 5px 9px;
+}
+
+.status-pill.reservado { background: #fff3df; color: #a57c2c; }
+.status-pill.alquilado,
+.status-pill.vendido { background: #edf0f5; color: #718099; }
+
+.recent-price {
+  color: #344a40;
+  font-size: 11px;
+  text-align: right;
+}
+
+@media (max-width: 1100px) {
+  .metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  h2 { font-size: 21px; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .metric-card { min-height: 105px; padding: 13px 10px; gap: 8px; }
+  .metric-card p { font-size: 10px; }
+  .metric-card strong { font-size: 23px; }
+  .metric-card small { font-size: 8px; }
+  .metric-icon { flex-basis: 30px; height: 30px; }
+  .charts-grid { grid-template-columns: 1fr; }
+  .visit-chart { grid-column: auto; }
+  .panel { padding: 16px 13px; }
+  .recent-item { gap: 8px; grid-template-columns: 30px 1fr auto; }
+  .recent-price { display: none; }
+}

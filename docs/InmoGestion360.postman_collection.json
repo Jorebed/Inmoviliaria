@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "InmoGestión 360 API",
+    "description": "Colección base para autenticación, contratos, operaciones financieras e informes. Configure el entorno local y obtenga el token desde login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" },
+    { "key": "contractId", "value": "" },
+    { "key": "paymentId", "value": "" },
+    { "key": "guaranteeId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operaciones",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard"
+          }
+        },
+        {
+          "name": "Consultar inmuebles (filtros y paginación)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/properties?city=Machala&status=disponible&minPrice=50000&maxPrice=200000&page=1&limit=10&sort=price&order=asc"
+          }
+        },
+        {
+          "name": "Crear obligación mensual",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"contract\":\"{{contractId}}\",\"period\":\"2026-12\",\"dueDate\":\"2026-12-05\",\"monthlyAmount\":500,\"paidAmount\":0,\"method\":\"transferencia\"}" },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "Registrar abono",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"amount\":100,\"method\":\"transferencia\"}" },
+            "url": "{{baseUrl}}/payments/{{paymentId}}/abonos"
+          }
+        },
+        {
+          "name": "Contratos próximos a vencer",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/contracts?status=activo&expiringInDays=30"
+          }
+        },
+        {
+          "name": "Reporte de ocupación por período",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/occupancy?from=2026-01-01&to=2026-12-31"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.sidebar {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent 38%),
+    #142f2b;
+  border-right: 1px solid rgb(255 255 255 / 5%);
+  color: #edf4f1;
+  display: flex;
+  flex-direction: column;
+  left: 0;
+  padding: 28px 18px 20px;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 248px;
+  z-index: 5;
+}
+
+.brand {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  gap: 12px;
+  margin: 0 8px 48px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  align-items: center;
+  background: linear-gradient(145deg, #d9eadc, #a9cbb5);
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 13px;
+  box-shadow: 0 8px 22px rgb(4 20 15 / 24%);
+  color: #16362d;
+  display: flex;
+  font-size: 22px;
+  font-weight: 800;
+  height: 42px;
+  justify-content: center;
+  width: 42px;
+}
+
+.brand strong,
+.brand small {
+  display: block;
+}
+
+.brand strong {
+  font-size: 15px;
+  letter-spacing: -0.3px;
+}
+
+.brand small {
+  color: #a4b9b1;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.nav-caption,
+.eyebrow {
+  color: #9eb4ab;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.15px;
+}
+
+.nav-caption {
+  margin: 0 12px 12px;
+  color: #839d93;
+}
+
+nav {
+  display: grid;
+  gap: 6px;
+}
+
+nav a {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #c4d2cc;
+  display: flex;
+  font-size: 13px;
+  gap: 12px;
+  margin: 1px 0;
+  padding: 12px 13px;
+  text-decoration: none;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+nav a span {
+  color: #a9c1b6;
+  font-size: 18px;
+  text-align: center;
+  width: 20px;
+}
+
+nav a:hover,
+nav a.active {
+  background: linear-gradient(90deg, rgb(184 213 194 / 18%), rgb(184 213 194 / 8%));
+  border-color: rgb(191 218 202 / 10%);
+  box-shadow: inset 3px 0 #a7cfb5;
+  color: #fff;
+}
+
+nav a.active span {
+  color: #b6e2ce;
+}
+
+.sidebar-footer {
+  align-items: center;
+  color: #a4b9b1;
+  display: flex;
+  font-size: 10px;
+  gap: 8px;
+  margin: auto 8px 0;
+}
+
+.status-dot {
+  background: #72d6a5;
+  border-radius: 50%;
+  height: 7px;
+  width: 7px;
+}
+
+.main-area {
+  margin-left: 248px;
+  min-height: 100vh;
+}
+
+.topbar {
+  align-items: center;
+  background: rgb(255 255 255 / 92%);
+  border-bottom: 1px solid #dde7e1;
+  box-shadow: 0 4px 18px rgb(32 67 53 / 3%);
+  display: flex;
+  justify-content: space-between;
+  min-height: 92px;
+  padding: 16px 42px;
+}
+
+.topbar .eyebrow {
+  color: #758780;
+  margin: 0 0 5px;
+}
+
+.topbar h1 {
+  color: #18382e;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+.user-chip {
+  align-items: center;
+  color: #455650;
+  display: flex;
+  font-size: 12px;
+  gap: 10px;
+}
+
+.avatar {
+  align-items: center;
+  background: #e8f1eb;
+  border: 1px solid #d4e4da;
+  box-shadow: 0 4px 12px rgb(43 96 70 / 8%);
+  border-radius: 50%;
+  color: #285a47;
+  display: flex;
+  font-size: 10px;
+  font-weight: 700;
+  height: 34px;
+  justify-content: center;
+  width: 34px;
+}
+
+.page-content {
+  margin: 0 auto;
+  max-width: 1440px;
+  padding: 34px 42px 56px;
+}
+
+.storage-alert {
+  background: #fff4e5;
+  border-bottom: 1px solid #f3d9ae;
+  color: #775319;
+  font-size: 13px;
+  padding: 12px 42px;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    bottom: auto;
+    height: auto;
+    padding: 10px 12px;
+    position: sticky;
+    top: 0;
+    width: auto;
+  }
+
+  .brand {
+    margin: 0 4px 10px;
+  }
+
+  .brand-mark {
+    height: 34px;
+    width: 34px;
+  }
+
+  .nav-caption,
+  .sidebar-footer {
+    display: none;
+  }
+
+  nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  nav a {
+    flex: 0 0 auto;
+    font-size: 11px;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  nav a span {
+    font-size: 15px;
+    width: auto;
+  }
+
+  .main-area {
+    margin-left: 0;
+  }
+
+  .topbar {
+    min-height: 72px;
+    padding: 14px 18px;
+  }
+
+  .topbar h1 {
+    font-size: 16px;
+  }
+
+  .user-chip > span:last-child {
+    display: none;
+  }
+
+  .page-content {
+    padding: 22px 16px 40px;
+  }
+
+  .storage-alert {
+    padding: 10px 18px;
+  }
+}

@@ -1,0 +1,64 @@
+<div class="page-heading no-print">
+  <div><p class="eyebrow">INFORMES Y DOCUMENTOS</p><h2>Reportes inmobiliarios</h2><p class="muted">Genera fichas imprimibles y consulta un resumen del catálogo.</p></div>
+  <button class="primary-button" type="button" [disabled]="!property" (click)="printSheet()">Imprimir ficha</button>
+</div>
+
+@if (service.loading()) { <p role="status">Cargando información del servidor…</p> }
+@if (error) { <div class="notice error" role="alert">{{ error }}</div> }
+
+<section class="filter-panel no-print" aria-label="Filtros de reportes">
+  <div class="filter-heading"><div><h3>Resumen de inmuebles</h3><p>Filtra registros y selecciona uno para preparar su ficha.</p></div><span class="report-count">{{ filteredProperties.length }} {{ filteredProperties.length === 1 ? 'resultado' : 'resultados' }}</span></div>
+  <div class="filter-grid">
+    <label><span>Ciudad</span><select [(ngModel)]="cityFilter" (ngModelChange)="onFilterChange()"><option value="">Todas las ciudades</option>@for (city of cities; track city) { <option [value]="city">{{ city }}</option> }</select></label>
+    <label><span>Tipo</span><select [(ngModel)]="typeFilter" (ngModelChange)="onFilterChange()"><option value="">Todos los tipos</option>@for (type of typeOptions; track type) { <option [value]="type">{{ typeLabel(type) }}</option> }</select></label>
+    <label><span>Disponibilidad</span><select [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()"><option value="">Todos los estados</option><option value="disponible">Disponible</option><option value="reservado">Reservado</option><option value="vendido">Vendido</option><option value="alquilado">Alquilado</option></select></label>
+  </div>
+  <div class="summary-table-wrap">
+    <table><thead><tr><th>Referencia</th><th>Inmueble</th><th>Ciudad</th><th>Modalidad</th><th>Estado</th><th>Precio</th><th></th></tr></thead><tbody>
+      @for (item of filteredProperties; track item.id) {
+        <tr [class.selected-row]="item.id === selectedId"><td class="reference">{{ item.reference }}</td><td>{{ typeLabel(item.type) }} · {{ item.area }} m²</td><td>{{ item.city }}</td><td>{{ item.mode | titlecase }}</td><td>{{ item.status | titlecase }}</td><td>{{ priceLabel(item) }}</td><td><button class="select-button" type="button" (click)="selectedId = item.id">Ver ficha</button></td></tr>
+      } @empty { <tr><td class="empty-row" colspan="7">No hay inmuebles que coincidan con los filtros.</td></tr> }
+    </tbody></table>
+  </div>
+</section>
+
+@if (property; as item) {
+  <article class="property-sheet" aria-label="Ficha imprimible del inmueble">
+    <header class="sheet-header">
+      <div class="sheet-brand"><span class="sheet-mark">I</span><div><strong>InmoGestión 360</strong><small>Plataforma inmobiliaria · El Oro</small></div></div>
+      <div class="sheet-reference"><span>FICHA DE INMUEBLE</span><strong>{{ item.reference }}</strong></div>
+    </header>
+    <div class="sheet-image-row">
+      <img class="sheet-main-image" [src]="item.mainImage" [alt]="'Fotografía principal de ' + item.reference" (error)="onImageError($event)">
+      <div class="sheet-photo-gallery">@for (image of item.gallery; track image) { <img [src]="image" [alt]="'Imagen adicional de ' + item.reference" (error)="onImageError($event)"> }</div>
+    </div>
+    <section class="sheet-section">
+      <div class="sheet-title"><div><span class="eyebrow">INFORMACIÓN GENERAL</span><h2>{{ typeLabel(item.type) }} · {{ item.address }}</h2><p>{{ item.city }}, cantón {{ item.canton }} · {{ item.zone }}</p></div><span class="sheet-status" [class]="item.status">{{ item.status | titlecase }}</span></div>
+      <p class="description">{{ item.description }}</p>
+      <div class="facts-grid">
+        <div><span>Superficie</span><strong>{{ item.area | number:'1.0-0' }} m²</strong></div>
+        <div><span>Modalidad</span><strong>{{ item.mode | titlecase }}</strong></div>
+        <div><span>Precio</span><strong>{{ priceLabel(item) }}</strong></div>
+        <div><span>Estado</span><strong>{{ item.status | titlecase }}</strong></div>
+        @if (item.bedrooms || item.villaFeatures?.bedrooms) { <div><span>Habitaciones</span><strong>{{ item.villaFeatures?.bedrooms || item.bedrooms }}</strong></div> }
+        @if (item.bathrooms || item.villaFeatures?.bathrooms) { <div><span>Baños</span><strong>{{ item.villaFeatures?.bathrooms || item.bathrooms }}</strong></div> }
+      </div>
+      @if (item.villaFeatures; as villa) { <div class="characteristics"><strong>Características de la villa</strong><p>Parcela {{ villa.lotArea }} m² · {{ villa.development }} · {{ villa.kitchens }} cocina(s) · {{ villa.equipment.join(', ') }}</p></div> }
+      @if (item.commercialFeatures; as commercial) { <div class="characteristics"><strong>Características del local</strong><p>{{ commercial.accessCount }} acceso(s) · {{ commercial.conditioned ? 'Acondicionado' : 'Sin acondicionar' }}</p></div> }
+    </section>
+    <section class="contacts-grid sheet-section">
+      <div class="contact-card"><span class="eyebrow">PROPIETARIO</span><strong>{{ owner?.name ?? 'No disponible' }}</strong><p>{{ owner?.identification }} · {{ owner?.phone }}</p><p>{{ owner?.email }}</p></div>
+      <div class="contact-card"><span class="eyebrow">OFICINA RESPONSABLE</span><strong>{{ responsibleOffice?.name ?? 'No disponible' }}</strong><p>{{ responsibleOffice?.canton }} · {{ responsibleOffice?.address }}</p><p>{{ responsibleOffice?.phone }}</p></div>
+      <div class="contact-card"><span class="eyebrow">CUSTODIA DE LLAVES</span><strong>{{ keyOffice?.name ?? 'No asignada' }}</strong><p>{{ keyOffice?.canton ?? 'Sin oficina de custodia registrada' }}</p></div>
+    </section>
+    <section class="sheet-section visit-sheet-section">
+      <div class="section-heading"><div><span class="eyebrow">SEGUIMIENTO</span><h3>Historial de visitas</h3></div><span class="visit-count">{{ propertyVisits.length }} {{ propertyVisits.length === 1 ? 'registro' : 'registros' }}</span></div>
+      @if (propertyVisits.length) {
+        <div class="visit-table-wrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Estado</th><th>Observación</th></tr></thead><tbody>@for (visit of propertyVisits; track visit.id) { <tr><td>{{ visit.date | date:'dd/MM/yyyy' }}</td><td>{{ visit.time }}</td><td>{{ clientName(visit.clientId) }}</td><td>{{ visit.status | titlecase }}</td><td>{{ visit.comment || '—' }}</td></tr> }</tbody></table></div>
+      } @else { <p class="no-visits">No se han registrado visitas para este inmueble.</p> }
+    </section>
+    <footer class="sheet-footer"><span>InmoGestión 360 · Documento generado desde el registro local</span><span>{{ today | date:'dd/MM/yyyy' }}</span></footer>
+  </article>
+} @else {
+  <div class="empty-sheet"><h3>Selecciona un inmueble</h3><p>Elige un inmueble del resumen para mostrar su ficha imprimible.</p></div>
+}

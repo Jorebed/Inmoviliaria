@@ -1,0 +1,273 @@
+@if (!auth.token) {
+  <main class="login-wrap">
+    <mat-card class="login-card">
+      <mat-card-header><mat-icon mat-card-avatar>apartment</mat-icon><mat-card-title>InmoGestión 360</mat-card-title><mat-card-subtitle>Acceso al panel administrativo</mat-card-subtitle></mat-card-header>
+      <mat-card-content>
+        <form [formGroup]="loginForm" (ngSubmit)="login()" class="stack-form">
+          <mat-form-field appearance="outline"><mat-label>Correo</mat-label><input matInput type="email" formControlName="email" autocomplete="username"><mat-error>Ingresa un correo válido.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Contraseña</mat-label><input matInput type="password" formControlName="password" autocomplete="current-password"><mat-hint>Mínimo 12 caracteres</mat-hint></mat-form-field>
+          @if (loginError()) { <p class="error-text" role="alert">{{ loginError() }}</p> }
+          <button mat-flat-button color="primary" type="submit" [disabled]="loginForm.invalid || busy()">Iniciar sesión</button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  </main>
+} @else {
+  <mat-sidenav-container class="admin-shell">
+    <mat-sidenav mode="side" opened class="admin-sidenav">
+      <div class="brand"><mat-icon>apartment</mat-icon><strong>InmoGestión 360</strong></div>
+      <p class="menu-caption">GESTIÓN</p>
+      @if (role() !== 'arrendatario') {
+        <button mat-button [class.selected]="pane() === 'dashboard'" (click)="setPane('dashboard')"><mat-icon>dashboard</mat-icon>Panel general</button>
+        <button mat-button [class.selected]="pane() === 'properties'" (click)="setPane('properties')"><mat-icon>home_work</mat-icon>Inmuebles</button>
+        <button mat-button [class.selected]="pane() === 'tenants'" (click)="setPane('tenants')"><mat-icon>people</mat-icon>Arrendatarios</button>
+      }
+      <button mat-button [class.selected]="pane() === 'contracts'" (click)="setPane('contracts')"><mat-icon>description</mat-icon>Contratos</button>
+      <button mat-button [class.selected]="pane() === 'payments'" (click)="setPane('payments')"><mat-icon>payments</mat-icon>Pagos</button>
+      @if (role() !== 'arrendatario') {
+        <button mat-button [class.selected]="pane() === 'guarantees'" (click)="setPane('guarantees')"><mat-icon>account_balance_wallet</mat-icon>Garantías</button>
+        <button mat-button [class.selected]="pane() === 'reports'" (click)="setPane('reports')"><mat-icon>summarize</mat-icon>Reportes</button>
+      }
+      <div class="sidenav-bottom"><span>{{ auth.session?.email }}</span><button mat-button (click)="logout()"><mat-icon>logout</mat-icon>Cerrar sesión</button></div>
+    </mat-sidenav>
+    <mat-sidenav-content>
+      <mat-toolbar class="admin-toolbar">
+        <span>{{ pane() === 'dashboard' ? 'Panel administrativo' : pane() | titlecase }}</span>
+        <span class="toolbar-spacer"></span><span class="role-badge">{{ role() }}</span>
+        <button mat-icon-button aria-label="Actualizar datos" (click)="refresh()"><mat-icon>refresh</mat-icon></button>
+      </mat-toolbar>
+      <nav class="mobile-admin-nav">
+        @if (role() !== 'arrendatario') {
+          <button mat-button [class.selected]="pane() === 'dashboard'" (click)="setPane('dashboard')">Panel</button>
+          <button mat-button [class.selected]="pane() === 'properties'" (click)="setPane('properties')">Inmuebles</button>
+          <button mat-button [class.selected]="pane() === 'tenants'" (click)="setPane('tenants')">Arrendatarios</button>
+        }
+        <button mat-button [class.selected]="pane() === 'contracts'" (click)="setPane('contracts')">Contratos</button>
+        <button mat-button [class.selected]="pane() === 'payments'" (click)="setPane('payments')">Pagos</button>
+        @if (role() !== 'arrendatario') {
+          <button mat-button [class.selected]="pane() === 'guarantees'" (click)="setPane('guarantees')">Garantías</button>
+          <button mat-button [class.selected]="pane() === 'reports'" (click)="setPane('reports')">Reportes</button>
+        }
+      </nav>
+      @if (busy()) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
+      <main class="admin-content">
+        @if (pane() === 'dashboard' && dashboard(); as data) {
+          <section class="metric-grid">
+            <mat-card><mat-card-content><span>Inmuebles</span><strong>{{ data.totalProperties }}</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Disponibles</span><strong>{{ data.availableProperties }}</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Alquilados</span><strong>{{ data.rentedProperties }}</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Ocupación</span><strong>{{ data.occupancyRate }}%</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Contratos activos</span><strong>{{ data.activeContracts }}</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Vencen en 30 días</span><strong>{{ data.expiringContracts }}</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Pagos pendientes</span><strong>{{ data.pendingPayments | currency:'USD' }}</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Pagos vencidos</span><strong>{{ data.overduePayments | currency:'USD' }}</strong></mat-card-content></mat-card>
+            <mat-card><mat-card-content><span>Garantías por devolver</span><strong>{{ data.guaranteesToReturn | currency:'USD' }}</strong></mat-card-content></mat-card>
+          </section>
+          <section class="chart-grid">
+            <mat-card><mat-card-header><mat-card-title>Ingresos — últimos seis meses</mat-card-title></mat-card-header><mat-card-content>@for (item of data.monthlyIncome; track item.period) { <div class="bar-row"><span>{{ item.period }}</span><div class="bar-track"><i [style.width.%]="incomeBarWidth(item.value)"></i></div><b>{{ item.value | currency:'USD':'symbol':'1.0-0' }}</b></div> }</mat-card-content></mat-card>
+            <mat-card><mat-card-header><mat-card-title>Inmuebles por estado</mat-card-title></mat-card-header><mat-card-content>@for (item of data.propertiesByStatus; track item.label) { <div class="bar-row"><span>{{ item.label | titlecase }}</span><div class="bar-track"><i [style.width.%]="item.count / (data.totalProperties || 1) * 100"></i></div><b>{{ item.count }}</b></div> }</mat-card-content></mat-card>
+            <mat-card><mat-card-header><mat-card-title>Contratos por ciudad</mat-card-title></mat-card-header><mat-card-content>@for (item of data.contractsByCity; track item.label) { <div class="bar-row"><span>{{ item.label }}</span><div class="bar-track"><i [style.width.%]="item.count / (data.activeContracts || 1) * 100"></i></div><b>{{ item.count }}</b></div> }</mat-card-content></mat-card>
+            <mat-card><mat-card-header><mat-card-title>Cobrado frente a pendiente</mat-card-title></mat-card-header><mat-card-content><div class="balance-row"><span>Cobrado</span><strong>{{ data.collectedVsPending.collected | currency:'USD' }}</strong></div><div class="balance-row"><span>Pendiente</span><strong>{{ data.collectedVsPending.pending | currency:'USD' }}</strong></div></mat-card-content></mat-card>
+            <mat-card><mat-card-header><mat-card-title>Alquileres por oficina</mat-card-title></mat-card-header><mat-card-content>@for (item of data.rentedByOffice; track item.label) { <div class="bar-row"><span>{{ item.label }}</span><div class="bar-track"><i [style.width.%]="item.count / (data.activeContracts || 1) * 100"></i></div><b>{{ item.count }}</b></div> }</mat-card-content></mat-card>
+          </section>
+        }
+
+        @if (pane() === 'properties') {
+          @if (canEditProperties()) {
+          <mat-card><mat-card-header><mat-card-title>{{ editingPropertyId ? 'Editar inmueble' : 'Registrar inmueble' }}</mat-card-title></mat-card-header><mat-card-content>
+            <form [formGroup]="propertyForm" (ngSubmit)="createProperty()" class="form-grid">
+              <mat-form-field appearance="outline"><mat-label>Referencia</mat-label><input matInput formControlName="reference"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Tipo</mat-label><mat-select formControlName="type"><mat-option value="casa">Casa</mat-option><mat-option value="departamento">Departamento</mat-option><mat-option value="villa">Villa</mat-option><mat-option value="local-comercial">Local comercial</mat-option><mat-option value="oficina">Oficina</mat-option></mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Área (m²)</mat-label><input matInput type="number" min="0.01" formControlName="area"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Dirección</mat-label><input matInput formControlName="address"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Ciudad</mat-label><input matInput formControlName="city"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Cantón</mat-label><input matInput formControlName="canton"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Zona</mat-label><input matInput formControlName="zone"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Estado</mat-label><mat-select formControlName="status"><mat-option value="disponible">Disponible</mat-option><mat-option value="reservado">Reservado</mat-option><mat-option value="alquilado">Alquilado</mat-option><mat-option value="vendido">Vendido</mat-option><mat-option value="mantenimiento">Mantenimiento</mat-option></mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Modalidad</mat-label><mat-select formControlName="mode"><mat-option value="venta">Venta</mat-option><mat-option value="alquiler">Alquiler</mat-option><mat-option value="ambas">Venta y alquiler</mat-option></mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Precio de venta</mat-label><input matInput type="number" min="0" formControlName="salePrice"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Precio mensual de alquiler</mat-label><input matInput type="number" min="0" formControlName="rentPrice"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Propietario</mat-label><mat-select formControlName="ownerId">@for (item of owners(); track item.id) { <mat-option [value]="item.id">{{ item.name }}</mat-option> }</mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Oficina</mat-label><mat-select formControlName="officeId">@for (item of offices(); track item.id) { <mat-option [value]="item.id">{{ item.name }}</mat-option> }</mat-select></mat-form-field>
+              <mat-form-field appearance="outline" class="wide"><mat-label>Descripción</mat-label><textarea matInput rows="2" formControlName="description"></textarea></mat-form-field>
+              <button mat-flat-button color="primary" [disabled]="propertyForm.invalid || busy()">{{ editingPropertyId ? 'Actualizar inmueble' : 'Guardar inmueble' }}</button>
+              @if (editingPropertyId) { <button mat-button type="button" (click)="cancelPropertyEdit()">Cancelar edición</button> }
+            </form>
+          </mat-card-content></mat-card>
+          }
+          <mat-card><mat-card-header><mat-card-title>Inmuebles sincronizados con PostgreSQL</mat-card-title><mat-card-subtitle>{{ properties().length }} registros recuperados desde la API</mat-card-subtitle></mat-card-header>
+            <mat-card-content><div class="table-scroll"><table mat-table [dataSource]="properties()">
+              <ng-container matColumnDef="reference"><th mat-header-cell *matHeaderCellDef>Referencia</th><td mat-cell *matCellDef="let row">{{ row.reference }}</td></ng-container>
+              <ng-container matColumnDef="type"><th mat-header-cell *matHeaderCellDef>Tipo</th><td mat-cell *matCellDef="let row">{{ row.type }}</td></ng-container>
+              <ng-container matColumnDef="city"><th mat-header-cell *matHeaderCellDef>Ciudad</th><td mat-cell *matCellDef="let row">{{ row.city }}</td></ng-container>
+              <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Disponibilidad</th><td mat-cell *matCellDef="let row">{{ row.status | titlecase }}</td></ng-container>
+              <ng-container matColumnDef="owner"><th mat-header-cell *matHeaderCellDef>Propietario</th><td mat-cell *matCellDef="let row">{{ row.owner.name }}</td></ng-container>
+              <ng-container matColumnDef="office"><th mat-header-cell *matHeaderCellDef>Oficina / llaves</th><td mat-cell *matCellDef="let row">{{ row.office.name }}</td></ng-container>
+              <ng-container matColumnDef="actions"><th mat-header-cell *matHeaderCellDef>Acciones</th><td mat-cell *matCellDef="let row">@if (canEditProperties()) { <button mat-button (click)="editProperty(row)">Editar</button> } @if (canManage()) { <button mat-button color="warn" (click)="deleteProperty(row)">Eliminar</button> }</td></ng-container>
+              <tr mat-header-row *matHeaderRowDef="propertyColumns"></tr><tr mat-row *matRowDef="let row; columns: propertyColumns"></tr>
+            </table></div></mat-card-content>
+          </mat-card>
+          <mat-card class="upload-card"><mat-card-header><mat-card-title>Galería de fotografías</mat-card-title><mat-card-subtitle>Carga, selecciona la portada y elimina imágenes</mat-card-subtitle></mat-card-header><mat-card-content>
+            <mat-form-field appearance="outline"><mat-label>Inmueble</mat-label><mat-select [(value)]="imagePropertyId"><mat-option value="" disabled>Selecciona un inmueble</mat-option>@for (row of properties(); track row.id) { <mat-option [value]="row.id">{{ row.reference }} · {{ row.city }}</mat-option> }</mat-select></mat-form-field>
+            <label class="file-label">JPEG, PNG o WebP · máximo 5 MB<input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadSelectedImage($event)" [disabled]="!imagePropertyId"></label>
+            @if (selectedImageProperty(); as imageProperty) {
+              <div class="gallery-grid">
+                @for (image of (imageProperty.gallery ?? []); track image) {
+                  <figure>
+                    <img [src]="imageUrl(image)" [alt]="'Fotografía de ' + imageProperty.reference">
+                    <figcaption>
+                      @if (image === imageProperty.mainImage) { <strong>Principal</strong> }
+                      @else { <button mat-button (click)="setMainImage(imageProperty, image)">Usar como principal</button> }
+                      <button mat-button color="warn" (click)="deleteGalleryImage(imageProperty, image)">Eliminar</button>
+                    </figcaption>
+                  </figure>
+                } @empty { <p>Este inmueble aún no tiene fotografías cargadas.</p> }
+              </div>
+            }
+          </mat-card-content></mat-card>
+        }
+
+        @if (pane() === 'tenants') {
+          <mat-card><mat-card-header><mat-card-title>{{ editingTenantId ? 'Editar arrendatario' : 'Registrar arrendatario' }}</mat-card-title></mat-card-header><mat-card-content><form [formGroup]="tenantForm" (ngSubmit)="createTenant()" class="form-grid">
+            <mat-form-field appearance="outline"><mat-label>Identificación</mat-label><input matInput formControlName="identification"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Nombres</mat-label><input matInput formControlName="name"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Teléfono</mat-label><input matInput formControlName="phone"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Correo</mat-label><input matInput formControlName="email"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Dirección</mat-label><input matInput formControlName="address"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Ocupación</mat-label><input matInput formControlName="occupation"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Estado</mat-label><mat-select formControlName="status"><mat-option value="activo">Activo</mat-option><mat-option value="inactivo">Inactivo</mat-option></mat-select></mat-form-field>
+            <mat-form-field appearance="outline" class="wide"><mat-label>Referencias (una por línea)</mat-label><textarea matInput rows="3" formControlName="references"></textarea></mat-form-field>
+            <button mat-flat-button color="primary" [disabled]="tenantForm.invalid || busy()">{{ editingTenantId ? 'Actualizar arrendatario' : 'Guardar arrendatario' }}</button>
+            @if (editingTenantId) { <button mat-button type="button" (click)="cancelTenantEdit()">Cancelar edición</button> }
+          </form></mat-card-content></mat-card>
+          <mat-card><mat-card-header><mat-card-title>Arrendatarios ({{ tenants().length }})</mat-card-title></mat-card-header><mat-card-content><div class="table-scroll"><table><thead><tr><th>Identificación</th><th>Nombre</th><th>Contacto</th><th>Ocupación</th><th>Referencias</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>@for (tenant of tenants(); track tenant.id) { <tr><td>{{ tenant.identification }}</td><td>{{ tenant.name }}</td><td>{{ tenant.phone }} · {{ tenant.email }}</td><td>{{ tenant.occupation }}</td><td>{{ (tenant.references ?? []).join(', ') || '—' }}</td><td>{{ tenant.status }}</td><td>@if (canManage()) { <button mat-button (click)="editTenant(tenant)">Editar</button> }</td></tr> } @empty { <tr><td colspan="7">Sin registros.</td></tr> }</tbody></table></div></mat-card-content></mat-card>
+        }
+
+        @if (pane() === 'contracts') {
+          @if (role() !== 'arrendatario') {
+          <mat-card><mat-card-header><mat-card-title>{{ editingContractId ? 'Editar contrato pendiente' : 'Nuevo contrato de arrendamiento' }}</mat-card-title></mat-card-header><mat-card-content>
+            <form [formGroup]="contractForm" (ngSubmit)="createContract()" class="form-grid">
+              <mat-form-field appearance="outline"><mat-label>Código único</mat-label><input matInput formControlName="code"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Inmueble</mat-label><mat-select formControlName="propertyId">@for (item of properties(); track item.id) { <mat-option [value]="item.id">{{ item.reference }} · {{ item.city }} · {{ item.status }}</mat-option> }</mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Propietario</mat-label><mat-select formControlName="ownerId">@for (item of owners(); track item.id) { <mat-option [value]="item.id">{{ item.name }}</mat-option> }</mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Arrendatario</mat-label><mat-select formControlName="tenantId">@for (item of tenants(); track item.id) { <mat-option [value]="item.id">{{ item.name }}</mat-option> }</mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Oficina</mat-label><mat-select formControlName="officeId">@for (item of offices(); track item.id) { <mat-option [value]="item.id">{{ item.name }}</mat-option> }</mat-select></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Inicio</mat-label><input matInput [matDatepicker]="startPicker" formControlName="startDate"><mat-datepicker-toggle matIconSuffix [for]="startPicker"></mat-datepicker-toggle><mat-datepicker #startPicker></mat-datepicker></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Fin</mat-label><input matInput [matDatepicker]="endPicker" formControlName="endDate"><mat-datepicker-toggle matIconSuffix [for]="endPicker"></mat-datepicker-toggle><mat-datepicker #endPicker></mat-datepicker></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Canon mensual</mat-label><input matInput type="number" min="0.01" formControlName="monthlyRent"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Garantía</mat-label><input matInput type="number" min="0" formControlName="deposit"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Día de vencimiento</mat-label><input matInput type="number" min="1" max="28" formControlName="dueDay"></mat-form-field>
+              <mat-form-field appearance="outline" class="wide"><mat-label>Condiciones</mat-label><textarea matInput rows="2" formControlName="conditions"></textarea></mat-form-field>
+              <mat-form-field appearance="outline" class="wide"><mat-label>Observaciones</mat-label><textarea matInput rows="2" formControlName="observations"></textarea></mat-form-field>
+              <button mat-flat-button color="primary" [disabled]="contractForm.invalid || busy()">{{ editingContractId ? 'Actualizar contrato' : 'Guardar contrato pendiente' }}</button>
+              @if (editingContractId) { <button mat-button type="button" (click)="cancelContractEdit()">Cancelar edición</button> }
+            </form>
+          </mat-card-content></mat-card>
+          }
+          <mat-card><mat-card-header><mat-card-title>Contratos ({{ contracts().length }})</mat-card-title></mat-card-header><mat-card-content><div class="table-scroll"><table mat-table [dataSource]="contracts()">
+            <ng-container matColumnDef="code"><th mat-header-cell *matHeaderCellDef>Código</th><td mat-cell *matCellDef="let row">{{ row.code }}</td></ng-container>
+            <ng-container matColumnDef="property"><th mat-header-cell *matHeaderCellDef>Inmueble</th><td mat-cell *matCellDef="let row">{{ row.property.reference }} · {{ row.property.city }}</td></ng-container>
+            <ng-container matColumnDef="tenant"><th mat-header-cell *matHeaderCellDef>Arrendatario</th><td mat-cell *matCellDef="let row">{{ row.tenant.name }}</td></ng-container>
+            <ng-container matColumnDef="period"><th mat-header-cell *matHeaderCellDef>Vigencia</th><td mat-cell *matCellDef="let row">{{ row.startDate | date }} — {{ row.endDate | date }}</td></ng-container>
+            <ng-container matColumnDef="rent"><th mat-header-cell *matHeaderCellDef>Canon</th><td mat-cell *matCellDef="let row">{{ row.monthlyRent | currency:'USD' }}</td></ng-container>
+            <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Estado</th><td mat-cell *matCellDef="let row">{{ row.status | titlecase }}</td></ng-container>
+            <ng-container matColumnDef="actions"><th mat-header-cell *matHeaderCellDef>Acciones</th><td mat-cell *matCellDef="let row">@if (role() !== 'arrendatario') { @if (row.status === 'pendiente') { <button mat-button (click)="editContract(row)">Editar</button> } @if (row.status === 'activo') { <button mat-button (click)="beginRenewal(row)">Renovar</button> } <button mat-button [disabled]="row.status !== 'pendiente'" (click)="transition(row, 'activate')">Activar</button><button mat-button [disabled]="row.status !== 'activo'" (click)="transition(row, 'finish')">Finalizar</button><button mat-button [disabled]="!['pendiente','activo'].includes(row.status)" (click)="transition(row, 'cancel')">Cancelar</button> } @else { Solo consulta }</td></ng-container>
+            <tr mat-header-row *matHeaderRowDef="contractColumns"></tr><tr mat-row *matRowDef="let row; columns: contractColumns"></tr>
+          </table></div></mat-card-content></mat-card>
+          @if (renewalContractId) {
+            <mat-card><mat-card-header><mat-card-title>Renovar contrato</mat-card-title></mat-card-header><mat-card-content>
+              <form [formGroup]="renewalForm" (ngSubmit)="renewContract()" class="form-grid">
+                <mat-form-field appearance="outline"><mat-label>Nueva fecha de vencimiento</mat-label><input matInput type="date" formControlName="endDate"></mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>Nuevo canon mensual</mat-label><input matInput type="number" min="0.01" formControlName="monthlyRent"></mat-form-field>
+                <button mat-flat-button color="primary" [disabled]="renewalForm.invalid || busy()">Confirmar renovación</button>
+                <button mat-button type="button" (click)="renewalContractId = ''">Cancelar</button>
+              </form>
+            </mat-card-content></mat-card>
+          }
+        }
+
+        @if (pane() === 'payments') {
+          @if (role() !== 'arrendatario') {
+          <mat-card><mat-card-header><mat-card-title>Registrar obligación mensual</mat-card-title></mat-card-header><mat-card-content><form [formGroup]="paymentForm" (ngSubmit)="createPayment()" class="form-grid">
+            <mat-form-field appearance="outline"><mat-label>Contrato activo</mat-label><mat-select formControlName="contractId">@for (item of contracts(); track item.id) { @if (item.status === 'activo') { <mat-option [value]="item.id">{{ item.code }} · {{ item.tenant.name }}</mat-option> } }</mat-select></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Período (AAAA-MM)</mat-label><input matInput placeholder="2026-11" formControlName="period"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Fecha de vencimiento</mat-label><input matInput type="date" formControlName="dueDate"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Valor mensual</mat-label><input matInput type="number" min="0.01" formControlName="monthlyAmount"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Abono inicial</mat-label><input matInput type="number" min="0" formControlName="paidAmount"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Método de pago</mat-label><mat-select formControlName="method"><mat-option value="transferencia">Transferencia</mat-option><mat-option value="efectivo">Efectivo</mat-option><mat-option value="deposito">Depósito</mat-option></mat-select></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Fecha de abono inicial</mat-label><input matInput type="date" formControlName="paidAt"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Comprobante</mat-label><input matInput formControlName="proof"></mat-form-field>
+            <mat-form-field appearance="outline" class="wide"><mat-label>Observaciones</mat-label><textarea matInput rows="2" formControlName="observations"></textarea></mat-form-field>
+            <button mat-flat-button color="primary" [disabled]="paymentForm.invalid || busy()">Crear obligación</button>
+          </form></mat-card-content></mat-card>
+          <mat-card><mat-card-header><mat-card-title>Registrar abono parcial o completo</mat-card-title></mat-card-header><mat-card-content><form [formGroup]="receiptForm" (ngSubmit)="registerReceipt()" class="form-grid">
+            <mat-form-field appearance="outline"><mat-label>Obligación pendiente</mat-label><mat-select formControlName="paymentId">@for (item of payments(); track item.id) { @if (item.balance > 0) { <mat-option [value]="item.id">{{ item.code }} · {{ item.contract.tenant.name }} · saldo {{ item.balance | currency:'USD' }}</mat-option> } }</mat-select></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Abono</mat-label><input matInput type="number" min="0.01" formControlName="amount"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Método</mat-label><input matInput formControlName="method"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Comprobante</mat-label><input matInput formControlName="proof"></mat-form-field>
+            <mat-form-field appearance="outline" class="wide"><mat-label>Observaciones</mat-label><textarea matInput rows="2" formControlName="observations"></textarea></mat-form-field>
+            <button mat-flat-button color="primary" [disabled]="receiptForm.invalid || busy()">Aplicar abono</button>
+          </form></mat-card-content></mat-card>
+          }
+          <mat-card><mat-card-header><mat-card-title>Pagos y obligaciones</mat-card-title></mat-card-header><mat-card-content><div class="table-scroll"><table mat-table [dataSource]="payments()">
+            <ng-container matColumnDef="code"><th mat-header-cell *matHeaderCellDef>Código</th><td mat-cell *matCellDef="let row">{{ row.code }}</td></ng-container>
+            <ng-container matColumnDef="period"><th mat-header-cell *matHeaderCellDef>Período / vencimiento</th><td mat-cell *matCellDef="let row">{{ row.period }} · {{ row.dueDate | date }}</td></ng-container>
+            <ng-container matColumnDef="tenant"><th mat-header-cell *matHeaderCellDef>Arrendatario</th><td mat-cell *matCellDef="let row">{{ row.contract.tenant.name }}</td></ng-container>
+            <ng-container matColumnDef="amount"><th mat-header-cell *matHeaderCellDef>Valor / abonado</th><td mat-cell *matCellDef="let row">{{ row.monthlyAmount | currency:'USD' }} / {{ row.paidAmount | currency:'USD' }}</td></ng-container>
+            <ng-container matColumnDef="balance"><th mat-header-cell *matHeaderCellDef>Saldo</th><td mat-cell *matCellDef="let row">{{ row.balance | currency:'USD' }}</td></ng-container>
+            <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Estado</th><td mat-cell *matCellDef="let row">{{ row.status | titlecase }}</td></ng-container>
+            <ng-container matColumnDef="actions"><th mat-header-cell *matHeaderCellDef>Pago / comprobante</th>            <td mat-cell *matCellDef="let row">{{ row.method ?? '—' }} · {{ row.proof ?? 'Sin comprobante' }} @if (row.observations) { <small class="payment-note">{{ row.observations }}</small> }</td></ng-container>
+            <tr mat-header-row *matHeaderRowDef="paymentColumns"></tr><tr mat-row *matRowDef="let row; columns: paymentColumns"></tr>
+          </table></div></mat-card-content></mat-card>
+        }
+
+        @if (pane() === 'guarantees') {
+          <mat-card><mat-card-header><mat-card-title>Descuento o devolución de garantía</mat-card-title></mat-card-header><mat-card-content><form [formGroup]="guaranteeForm" (ngSubmit)="moveGuarantee()" class="form-grid">
+            <mat-form-field appearance="outline"><mat-label>Garantía</mat-label><mat-select formControlName="guaranteeId">@for (item of guarantees(); track item.id) { @if (item.balanceToReturn > 0) { <mat-option [value]="item.id">{{ item.contract.code }} · {{ item.contract.tenant.name }} · saldo {{ item.balanceToReturn | currency:'USD' }}</mat-option> } }</mat-select></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Movimiento</mat-label><mat-select formControlName="type"><mat-option value="devolucion">Devolución</mat-option><mat-option value="descuento">Descuento justificado</mat-option></mat-select></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Monto</mat-label><input matInput type="number" min="0.01" formControlName="amount"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Fecha</mat-label><input matInput type="date" formControlName="date"></mat-form-field>
+            <mat-form-field appearance="outline" class="wide"><mat-label>Justificación</mat-label><textarea matInput rows="2" formControlName="justification"></textarea></mat-form-field>
+            <button mat-flat-button color="primary" [disabled]="guaranteeForm.invalid || busy()">Registrar movimiento</button>
+          </form></mat-card-content></mat-card>
+          <mat-card><mat-card-header><mat-card-title>Garantías asociadas a contratos</mat-card-title></mat-card-header><mat-card-content><div class="table-scroll"><table><thead><tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Recibida</th><th>Por devolver</th><th>Estado</th><th>Historial de movimientos</th></tr></thead><tbody>@for (item of guarantees(); track item.id) { <tr><td>{{ item.contract.code }}</td><td>{{ item.contract.property.reference }}</td><td>{{ item.contract.tenant.name }}</td><td>{{ item.receivedAmount | currency:'USD' }}</td><td>{{ item.balanceToReturn | currency:'USD' }}</td><td>{{ item.status | titlecase }}</td><td>@for (movement of (item.movements ?? []); track movement.id) { <div>{{ movement.date | date }} · {{ movement.type | titlecase }} · {{ movement.amount | currency:'USD' }} — {{ movement.justification }}</div> } @empty { Sin movimientos }</td></tr> }</tbody></table></div></mat-card-content></mat-card>
+        }
+
+        @if (pane() === 'reports') {
+          <mat-card class="report-card"><mat-card-header><mat-card-title>{{ reportTitle }}</mat-card-title><mat-card-subtitle>Consulta, exporta a CSV o imprime y guarda como PDF.</mat-card-subtitle></mat-card-header><mat-card-content>
+            <form [formGroup]="reportForm" (ngSubmit)="runReport()" class="report-actions no-print">
+              <mat-form-field appearance="outline"><mat-label>Reporte</mat-label><mat-select formControlName="type">
+                <mat-option value="properties">Resumen de inmuebles</mat-option><mat-option value="expiring">Contratos por vencer</mat-option>
+                <mat-option value="overdue">Pagos vencidos</mat-option><mat-option value="income">Ingresos por período</mat-option>
+                <mat-option value="tenant-payments">Cuenta del arrendatario</mat-option><mat-option value="property-history">Historial por inmueble</mat-option>
+                <mat-option value="office-contracts">Operaciones por oficina</mat-option><mat-option value="guarantees">Garantías pendientes</mat-option>
+                <mat-option value="occupancy">Ocupación por período</mat-option>
+              </mat-select></mat-form-field>
+              @if (reportForm.controls.type.value === 'properties') {
+                <mat-form-field appearance="outline"><mat-label>Ciudad</mat-label><mat-select formControlName="city"><mat-option value="">Todas</mat-option>@for (city of reportCities; track city) { <mat-option [value]="city">{{ city }}</mat-option> }</mat-select></mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>Disponibilidad</mat-label><mat-select formControlName="status"><mat-option value="">Todos</mat-option><mat-option value="disponible">Disponible</mat-option><mat-option value="alquilado">Alquilado</mat-option><mat-option value="vendido">Vendido</mat-option></mat-select></mat-form-field>
+              }
+              @if (reportForm.controls.type.value === 'income' || reportForm.controls.type.value === 'occupancy') {
+                <mat-form-field appearance="outline"><mat-label>Desde</mat-label><input matInput type="date" formControlName="from"></mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>Hasta</mat-label><input matInput type="date" formControlName="to"></mat-form-field>
+              }
+              @if (reportForm.controls.type.value === 'tenant-payments') {
+                <mat-form-field appearance="outline"><mat-label>Arrendatario</mat-label><mat-select formControlName="tenantId">@for (item of tenants(); track item.id) { <mat-option [value]="item.id">{{ item.name }}</mat-option> }</mat-select></mat-form-field>
+              }
+              @if (reportForm.controls.type.value === 'property-history') {
+                <mat-form-field appearance="outline"><mat-label>Inmueble</mat-label><mat-select formControlName="propertyId">@for (item of properties(); track item.id) { <mat-option [value]="item.id">{{ item.reference }} · {{ item.city }}</mat-option> }</mat-select></mat-form-field>
+              }
+              <button mat-stroked-button type="submit" [disabled]="busy()">Consultar</button>
+              <button mat-flat-button color="primary" type="button" (click)="exportReport()" [disabled]="!reportColumns().length">Exportar CSV</button>
+              <button mat-stroked-button type="button" (click)="printReport()" [disabled]="!reportColumns().length">Guardar como PDF</button>
+            </form>
+            <div class="table-scroll report-table"><table><thead><tr>@for (column of reportColumns(); track column.key) { <th>{{ column.label }}</th> }</tr></thead><tbody>
+              @for (row of reportRows(); track $index) { <tr>@for (column of reportColumns(); track column.key) { <td>{{ row[column.key] ?? '—' }}</td> }</tr> }
+              @empty { <tr><td [attr.colspan]="reportColumns().length || 1">No hay resultados para los filtros seleccionados.</td></tr> }
+            </tbody></table></div>
+          </mat-card-content></mat-card>
+        }
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+}

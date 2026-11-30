@@ -1,0 +1,68 @@
+<div class="page-heading">
+  <div><p class="eyebrow">SEGUIMIENTO COMERCIAL</p><h2>Gestión de visitas</h2><p class="muted">Programa recorridos y consulta el historial por inmueble o cliente.</p></div>
+  <span class="result-count">{{ filteredVisits.length }} visitas</span>
+</div>
+
+@if (message) { <div class="notice success" role="status">{{ message }}</div> }
+@if (error) { <div class="notice error" role="alert">{{ error }}</div> }
+@if (service.loading()) { <p role="status">Cargando visitas desde el servidor…</p> }
+
+<section class="schedule-layout">
+  <article class="form-panel">
+    <div class="section-title"><div><p class="eyebrow">{{ editingId ? 'CAMBIAR FECHA, HORA O ESTADO' : 'NUEVA CITA' }}</p><h3>{{ editingId ? 'Reprogramar visita' : 'Programar una visita' }}</h3></div><span class="calendar-mark">◷</span></div>
+    <form class="visit-form" (ngSubmit)="saveVisit()">
+      <label><span>Inmueble *</span><select name="propertyId" [(ngModel)]="visitForm.propertyId" required><option value="" disabled>Selecciona un inmueble</option>@for (property of properties(); track property.id) { <option [value]="property.id">{{ property.reference }} · {{ property.city }}</option> }</select></label>
+      <label><span>Cliente interesado *</span><div class="client-select"><select name="clientId" [(ngModel)]="visitForm.clientId" required><option value="" disabled>Selecciona un cliente</option>@for (client of clients(); track client.id) { <option [value]="client.id">{{ client.name }}</option> }</select><button type="button" class="add-client" (click)="showClientForm = !showClientForm" [attr.aria-expanded]="showClientForm" aria-label="Registrar cliente">＋</button></div></label>
+      <div class="date-row"><label><span>Fecha *</span><input name="date" type="date" [(ngModel)]="visitForm.date" required></label><label><span>Hora *</span><input name="time" type="time" [(ngModel)]="visitForm.time" required></label></div>
+      @if (editingId) { <label><span>Estado</span><select name="status" [(ngModel)]="visitForm.status"><option value="programada">Programada</option><option value="completada">Completada</option><option value="cancelada">Cancelada</option></select></label> }
+      <label><span>Comentario u observación</span><textarea name="comment" rows="3" [(ngModel)]="visitForm.comment" placeholder="Interés, necesidades o impresión del cliente"></textarea></label>
+      <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Guardar reprogramación' : '＋ Programar visita' }}</button>@if (editingId) { <button class="secondary-button" type="button" (click)="visitForm = { propertyId: '', clientId: '', date: '', time: '', status: 'programada', comment: '' }; editingId = ''">Cancelar edición</button> }</div>
+    </form>
+
+    @if (showClientForm) {
+      <div class="client-form">
+        <div class="client-form-title"><strong>Registrar cliente</strong><button type="button" (click)="showClientForm = false" aria-label="Cerrar formulario de cliente">×</button></div>
+        <form class="visit-form" (ngSubmit)="saveClient()">
+          <label><span>Cédula *</span><input name="clientIdentification" [(ngModel)]="clientForm.identification" required maxlength="10" pattern="[0-9]{10}"></label>
+          <label><span>Nombre completo *</span><input name="clientName" [(ngModel)]="clientForm.name" required></label>
+          <label><span>Teléfono *</span><input name="clientPhone" type="tel" [(ngModel)]="clientForm.phone" required></label>
+          <label><span>Correo *</span><input name="clientEmail" type="email" [(ngModel)]="clientForm.email" required></label>
+          <button class="primary-button" type="submit">Guardar y seleccionar</button>
+        </form>
+      </div>
+    }
+  </article>
+
+  <article class="tips-panel">
+    <div class="section-title"><div><p class="eyebrow">CONTROL DE AGENDA</p><h3>Reglas de programación</h3></div><span class="calendar-mark pale">✓</span></div>
+    <div class="tip-list">
+      <div class="tip"><span class="tip-icon">01</span><p><strong>Registros vinculados</strong><br>Selecciona un inmueble y un cliente existentes para cada visita.</p></div>
+      <div class="tip"><span class="tip-icon">02</span><p><strong>Sin cruces de horario</strong><br>El sistema impide dos visitas activas al mismo inmueble, fecha y hora.</p></div>
+      <div class="tip"><span class="tip-icon">03</span><p><strong>Historial conservado</strong><br>Las visitas se cancelan o completan; así se mantienen sus observaciones.</p></div>
+    </div>
+    <div class="visit-totals"><div><span>{{ visits().length }}</span><small>visitas totales</small></div><div><span>{{ service.clients().length }}</span><small>clientes</small></div></div>
+  </article>
+</section>
+
+<section class="history-panel">
+  <div class="history-heading"><div><p class="eyebrow">AGENDA E HISTORIAL</p><h3>Visitas registradas</h3></div><button class="clear-button" type="button" (click)="clearFilters()">Limpiar filtros</button></div>
+  <div class="history-filters">
+    <label><span>Inmueble</span><select [(ngModel)]="propertyFilter"><option value="">Todos los inmuebles</option>@for (property of properties(); track property.id) { <option [value]="property.id">{{ property.reference }}</option> }</select></label>
+    <label><span>Cliente</span><select [(ngModel)]="clientFilter"><option value="">Todos los clientes</option>@for (client of clients(); track client.id) { <option [value]="client.id">{{ client.name }}</option> }</select></label>
+    <label><span>Estado</span><select [(ngModel)]="statusFilter"><option value="">Todos los estados</option><option value="programada">Programadas</option><option value="completada">Completadas</option><option value="cancelada">Canceladas</option></select></label>
+  </div>
+  <div class="visit-list">
+    @for (visit of filteredVisits; track visit.id) {
+      <article class="visit-card">
+        <div class="date-block"><strong>{{ visit.date | date:'dd' }}</strong><span>{{ visit.date | date:'MMM':'':'es' }}</span><small>{{ visit.time }}</small></div>
+        <div class="visit-details"><strong>{{ propertyLabel(visit.propertyId) }}</strong><span>{{ getClient(visit.clientId)?.name }} · {{ getClient(visit.clientId)?.phone }}</span><p>{{ visit.comment || 'Sin observaciones registradas.' }}</p></div>
+        <span class="visit-status" [class]="visit.status">{{ statusLabel(visit.status) }}</span>
+        <div class="visit-actions">
+          @if (visit.status === 'programada') { <button type="button" (click)="editVisit(visit)">Reprogramar</button><button type="button" (click)="completeVisit(visit)">Completar</button><button type="button" class="danger-action" (click)="cancelVisit(visit)">Cancelar</button> }
+        </div>
+      </article>
+    } @empty {
+      <div class="empty-state"><span>◷</span><p>No hay visitas que coincidan con los filtros seleccionados.</p></div>
+    }
+  </div>
+</section>

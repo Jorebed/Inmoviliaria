@@ -1,0 +1,41 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard" aria-label="InmoGestión, inicio">
+      <span class="brand-mark">I</span>
+      <span><strong>InmoGestión</strong><small>360 · El Oro</small></span>
+    </a>
+
+    <p class="nav-caption">MENÚ PRINCIPAL</p>
+    <nav aria-label="Navegación principal">
+      <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"><span>▦</span> Resumen</a>
+      <a routerLink="/catalogo" routerLinkActive="active" ariaCurrentWhenActive="page"><span>⌂</span> Inmuebles</a>
+      <a routerLink="/administracion" routerLinkActive="active" ariaCurrentWhenActive="page"><span>☷</span> Administración</a>
+      <a routerLink="/visitas" routerLinkActive="active" ariaCurrentWhenActive="page"><span>◷</span> Visitas</a>
+      <a routerLink="/reportes" routerLinkActive="active" ariaCurrentWhenActive="page"><span>▤</span> Reportes</a>
+      <a routerLink="/back-office" routerLinkActive="active" ariaCurrentWhenActive="page"><span>◈</span> Back Office</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>
+      Primera fase · datos locales
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">PLATAFORMA INMOBILIARIA</p>
+        <h1>Gestión centralizada</h1>
+      </div>
+      <div class="user-chip"><span class="avatar">IG</span><span>Administración</span></div>
+    </header>
+
+    @if (dataService.error()) {
+      <div class="storage-alert" role="alert">{{ dataService.error() }}</div>
+    }
+
+    <section class="page-content">
+      <router-outlet />
+    </section>
+  </main>
+</div>

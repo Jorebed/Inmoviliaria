@@ -1,0 +1,78 @@
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">VISTA GENERAL</p>
+    <h2>Resumen de la agencia</h2>
+    <p class="muted">Indicadores en tiempo real de las propiedades y visitas registradas.</p>
+  </div>
+</div>
+
+@if (service.loading()) { <p role="status">Cargando indicadores desde el servidor…</p> }
+@if (service.error()) { <p class="notice error" role="alert">{{ service.error() }}</p> }
+
+<section class="metric-grid" aria-label="Indicadores de gestión">
+  <article class="metric-card">
+    <span class="metric-icon green">⌂</span>
+    <div><p>Total de inmuebles</p><strong>{{ properties().length }}</strong><small>Registros en el sistema</small></div>
+  </article>
+  <article class="metric-card">
+    <span class="metric-icon mint">✓</span>
+    <div><p>Disponibles</p><strong>{{ availableCount() }}</strong><small>Listos para consulta</small></div>
+  </article>
+  <article class="metric-card">
+    <span class="metric-icon gold">$</span>
+    <div><p>En venta</p><strong>{{ saleCount() }}</strong><small>Incluye modalidad doble</small></div>
+  </article>
+  <article class="metric-card">
+    <span class="metric-icon blue">◷</span>
+    <div><p>En alquiler</p><strong>{{ rentCount() }}</strong><small>Incluye modalidad doble</small></div>
+  </article>
+  <article class="metric-card">
+    <span class="metric-icon violet">▤</span>
+    <div><p>Visitas registradas</p><strong>{{ visits().length }}</strong><small>Historial completo</small></div>
+  </article>
+</section>
+
+<section class="charts-grid" aria-label="Gráficos estadísticos">
+  <article class="panel chart-panel">
+    <div class="panel-heading"><div><h3>Inmuebles por ciudad</h3><p>Distribución de propiedades</p></div><span class="chart-symbol">⌖</span></div>
+    @for (item of cityStats(); track item.label) {
+      <div class="bar-row"><span>{{ item.label }}</span><div class="bar-track"><span class="bar-fill green-fill" [style.width.%]="item.width"></span></div><strong>{{ item.count }}</strong></div>
+    } @empty {
+      <p class="empty-state">No hay inmuebles registrados.</p>
+    }
+  </article>
+
+  <article class="panel chart-panel">
+    <div class="panel-heading"><div><h3>Inmuebles por tipo</h3><p>Composición del catálogo</p></div><span class="chart-symbol">▦</span></div>
+    @for (item of typeStats(); track item.label) {
+      <div class="bar-row"><span>{{ item.label }}</span><div class="bar-track"><span class="bar-fill blue-fill" [style.width.%]="item.width"></span></div><strong>{{ item.count }}</strong></div>
+    } @empty {
+      <p class="empty-state">No hay inmuebles registrados.</p>
+    }
+  </article>
+
+  <article class="panel chart-panel visit-chart">
+    <div class="panel-heading"><div><h3>Visitas por estado</h3><p>Seguimiento de interesados</p></div><span class="chart-symbol">◷</span></div>
+    @for (item of visitStats(); track item.label) {
+      <div class="bar-row"><span>{{ item.label }}</span><div class="bar-track"><span class="bar-fill gold-fill" [style.width.%]="item.width"></span></div><strong>{{ item.count }}</strong></div>
+    } @empty {
+      <p class="empty-state">No hay visitas registradas.</p>
+    }
+  </article>
+</section>
+
+<section class="panel recent-panel">
+  <div class="panel-heading"><div><h3>Inmuebles recientes</h3><p>Últimos registros del catálogo</p></div><a routerLink="/catalogo" class="text-link">Ver catálogo →</a></div>
+  <div class="recent-list">
+    @for (property of recentProperties(); track property.id) {
+      <div class="recent-item">
+        <div class="recent-avatar">{{ typeLabel(property.type).slice(0, 1) }}</div>
+        <div class="recent-info"><strong>{{ property.reference }}</strong><span>{{ property.type | titlecase }} · {{ property.city }}</span></div>
+        <span class="status-pill" [class]="property.status">{{ property.status | titlecase }}</span>
+        <strong class="recent-price">{{ property.salePrice || property.rentPrice | currency:'USD':'symbol':'1.0-0' }}</strong>
+      </div>
+    } @empty {
+      <p class="empty-state">Todavía no hay inmuebles. Registra uno desde Administración.</p>
+    }
+  </div>
+</section>

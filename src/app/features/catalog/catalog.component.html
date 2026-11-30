@@ -1,0 +1,107 @@
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">PORTAFOLIO INMOBILIARIO</p>
+    <h2>Catálogo de inmuebles</h2>
+    <p class="muted">Explora y filtra las propiedades de todas las oficinas.</p>
+  </div>
+  <div class="heading-actions">
+    <span class="result-total">{{ filteredProperties.length }} propiedades</span>
+    <div class="view-toggle" role="group" aria-label="Presentación de resultados">
+      <button type="button" [class.active]="viewMode === 'cards'" [attr.aria-pressed]="viewMode === 'cards'" (click)="viewMode = 'cards'">Tarjetas</button>
+      <button type="button" [class.active]="viewMode === 'table'" [attr.aria-pressed]="viewMode === 'table'" (click)="viewMode = 'table'">Tabla</button>
+    </div>
+  </div>
+</div>
+
+@if (service.loading()) { <p class="notice" role="status">Cargando catálogo desde el servidor…</p> }
+@if (service.error()) { <p class="notice error" role="alert">{{ service.error() }}</p> }
+
+<section class="filter-panel" aria-label="Filtros de inmuebles">
+  <div class="filter-heading"><div><h3>Buscar propiedades</h3><p>Combina los criterios y limpia los filtros cuando quieras.</p></div><button class="clear-button" type="button" (click)="clearFilters()">Limpiar filtros</button></div>
+  <div class="filter-grid">
+    <label class="search-field filter-field"><span>Búsqueda</span><input type="search" [(ngModel)]="query" (ngModelChange)="page = 1" placeholder="Referencia, zona o descripción"></label>
+    <label class="filter-field"><span>Ciudad</span><select [(ngModel)]="city" (ngModelChange)="page = 1"><option value="">Todas las ciudades</option>@for (item of cities(); track item) { <option [value]="item">{{ item }}</option> }</select></label>
+    <label class="filter-field"><span>Cantón</span><select [(ngModel)]="canton" (ngModelChange)="page = 1"><option value="">Todos los cantones</option>@for (item of cantons(); track item) { <option [value]="item">{{ item }}</option> }</select></label>
+    <label class="filter-field"><span>Zona</span><select [(ngModel)]="zone" (ngModelChange)="page = 1"><option value="">Todas las zonas</option>@for (item of zones(); track item) { <option [value]="item">{{ item }}</option> }</select></label>
+    <label class="filter-field"><span>Tipo</span><select [(ngModel)]="type" (ngModelChange)="page = 1"><option value="">Todos los tipos</option>@for (item of types; track item) { <option [value]="item">{{ typeLabel(item) }}</option> }</select></label>
+    <label class="filter-field"><span>Modalidad</span><select [(ngModel)]="mode" (ngModelChange)="page = 1"><option value="">Todas</option><option value="venta">Venta</option><option value="alquiler">Alquiler</option></select></label>
+    <label class="filter-field"><span>Disponibilidad</span><select [(ngModel)]="status" (ngModelChange)="page = 1"><option value="">Todos los estados</option><option value="disponible">Disponible</option><option value="reservado">Reservado</option><option value="vendido">Vendido</option><option value="alquilado">Alquilado</option></select></label>
+    <label class="filter-field"><span>Precio mínimo ($)</span><input type="number" min="0" [(ngModel)]="minPrice" (ngModelChange)="page = 1" placeholder="Sin mínimo"></label>
+    <label class="filter-field"><span>Precio máximo ($)</span><input type="number" min="0" [(ngModel)]="maxPrice" (ngModelChange)="page = 1" placeholder="Sin máximo"></label>
+    <label class="filter-field"><span>Superficie mínima (m²)</span><input type="number" min="0" [(ngModel)]="minArea" (ngModelChange)="page = 1" placeholder="Cualquier superficie"></label>
+    <label class="filter-field"><span>Habitaciones mínimas</span><input type="number" min="0" [(ngModel)]="minBedrooms" (ngModelChange)="page = 1" placeholder="Cualquier cantidad"></label>
+    <label class="filter-field"><span>Equipamiento de villa</span><input type="search" [(ngModel)]="feature" (ngModelChange)="page = 1" placeholder="Piscina, garaje, jardín"></label>
+    <label class="filter-field"><span>Ordenar por</span><select [(ngModel)]="sortBy" (ngModelChange)="page = 1"><option value="reference">Referencia</option><option value="price-asc">Precio: menor a mayor</option><option value="price-desc">Precio: mayor a menor</option><option value="area">Mayor superficie</option></select></label>
+  </div>
+</section>
+
+@if (pageProperties.length) {
+  @if (viewMode === 'cards') {
+    <section class="property-grid" aria-label="Resultados del catálogo en tarjetas">
+      @for (property of pageProperties; track property.id) {
+        <article class="property-card">
+          <div class="image-wrap">
+            <img [src]="imageUrl(property.mainImage)" [alt]="'Fotografía de ' + property.type + ' ' + property.reference" (error)="onImageError($event)">
+            <span class="availability" [class]="property.status">{{ property.status }}</span>
+            <span class="property-type">{{ typeLabel(property.type) }}</span>
+          </div>
+          <div class="property-body">
+            <div class="card-title"><span>{{ property.reference }}</span><span class="mode-tag">{{ modeLabel(property.mode) }}</span></div>
+            <h3>{{ property.address }}</h3>
+            <p class="location">⌖ {{ property.city }}, {{ property.canton }} · {{ property.zone }}</p>
+            <div class="property-facts"><span>▱ {{ property.area | number:'1.0-0' }} m²</span>@if (property.bedrooms || property.villaFeatures?.bedrooms) { <span>⌂ {{ property.bedrooms || property.villaFeatures?.bedrooms }} hab.</span> }</div>
+            <div class="card-footer"><strong>{{ formatPrice(property) }}</strong><button type="button" (click)="selectedProperty = property">Ver detalle <span aria-hidden="true">→</span></button></div>
+          </div>
+        </article>
+      }
+    </section>
+  } @else {
+    <div class="catalog-table-wrap">
+      <table class="catalog-table">
+        <thead><tr><th>Inmueble</th><th>Referencia</th><th>Tipo</th><th>Ubicación</th><th>Superficie</th><th>Modalidad</th><th>Precio</th><th>Disponibilidad</th><th></th></tr></thead>
+        <tbody>
+          @for (property of pageProperties; track property.id) {
+            <tr>
+              <td><img class="table-thumb" [src]="imageUrl(property.mainImage)" [alt]="'Fotografía de ' + property.reference" (error)="onImageError($event)"></td>
+              <td class="table-reference">{{ property.reference }}</td>
+              <td>{{ typeLabel(property.type) }}</td>
+              <td>{{ property.city }}, {{ property.canton }} · {{ property.zone }}</td>
+              <td>{{ property.area | number:'1.0-0' }} m²</td>
+              <td>{{ modeLabel(property.mode) }}</td>
+              <td>{{ formatPrice(property) }}</td>
+              <td><span class="availability table-status" [class]="property.status">{{ property.status }}</span></td>
+              <td><button class="table-detail" type="button" (click)="selectedProperty = property">Detalle</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <nav class="pagination" aria-label="Paginación del catálogo">
+    <button type="button" [disabled]="page === 1" (click)="goToPage(page - 1)" aria-label="Página anterior">‹</button>
+    @for (number of pages; track number) { <button type="button" [class.current]="page === number" [attr.aria-current]="page === number ? 'page' : null" (click)="goToPage(number)">{{ number }}</button> }
+    <button type="button" [disabled]="page === pageCount" (click)="goToPage(page + 1)" aria-label="Página siguiente">›</button>
+  </nav>
+} @else {
+  <div class="empty-results"><span>⌕</span><h3>No encontramos inmuebles</h3><p>Prueba cambiar los filtros o limpia la búsqueda para ver todas las propiedades.</p><button class="primary-button" type="button" (click)="clearFilters()">Limpiar filtros</button></div>
+}
+
+@if (selectedProperty; as property) {
+  <div class="modal-backdrop" (click)="selectedProperty = null" (keydown.escape)="selectedProperty = null">
+    <section class="detail-modal" role="dialog" aria-modal="true" [attr.aria-label]="'Detalle del inmueble ' + property.reference" (click)="$event.stopPropagation()">
+      <button class="close-button" type="button" (click)="selectedProperty = null" aria-label="Cerrar detalle">×</button>
+      <img class="detail-image" [src]="imageUrl(property.mainImage)" [alt]="'Fotografía de ' + property.reference" (error)="onImageError($event)">
+      <div class="detail-content">
+        <p class="eyebrow">{{ property.reference }} · {{ typeLabel(property.type) }}</p>
+        <h2>{{ property.address }}</h2>
+        <p class="location">{{ property.city }}, cantón {{ property.canton }} · {{ property.zone }}</p>
+        <p class="detail-description">{{ property.description }}</p>
+        <div class="detail-facts"><span><strong>{{ property.area | number:'1.0-0' }}</strong> m²</span>@if (property.bedrooms || property.villaFeatures?.bedrooms) { <span><strong>{{ property.bedrooms || property.villaFeatures?.bedrooms }}</strong> habitaciones</span> }@if (property.villaFeatures?.bathrooms || property.bathrooms) { <span><strong>{{ property.villaFeatures?.bathrooms || property.bathrooms }}</strong> baños</span> }</div>
+        <p class="detail-price">{{ formatPrice(property) }}</p>
+        @if (property.villaFeatures; as villa) { <p class="feature-note">Parcela {{ villa.lotArea }} m² · {{ villa.development }} · {{ villa.equipment.join(', ') }}</p> }
+        @if (property.commercialFeatures; as commercial) { <p class="feature-note">{{ commercial.accessCount }} accesos · {{ commercial.conditioned ? 'Acondicionado' : 'Sin acondicionar' }}</p> }
+        <div class="gallery"><strong>Galería</strong>@for (image of property.gallery; track image) { <img [src]="imageUrl(image)" [alt]="'Imagen de la galería ' + property.reference" (error)="onImageError($event)"> }</div>
+      </div>
+    </section>
+  </div>
+}
